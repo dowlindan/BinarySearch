@@ -1,65 +1,209 @@
 package edu.drexel.se320;
 
-// Hamcrest
-import static org.hamcrest.MatcherAssert.assertThat;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.anyOf;
-import static org.hamcrest.Matchers.lessThan;
-
 // Core JUnit 5
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Arrays;
+import java.util.NoSuchElementException;
+
 import org.junit.jupiter.api.Test;
 
 public class ClosedBoxTests extends BinarySearchBase {
 
-    /**
-     * This is just an example of how to call the generic find method which dispatches to your binary search. 
-     * Recall that List<int> is not a permitted Java type, but List<Integer> is, and the
-     * Java compiler automatically converts values between int and Integer when needed,
-     * but generic types must use Integer (or Char, Double, etc. rather than other primitives).
-     * For regular object types (e.g., String) there's nothing special to do, just use the class.
-    */
-    public void exampleCalls() {
-        // Java generics do not treat primitives the same as object types.
-        // To pass a primitive type (int, double, etc.) to the find method, you need to actually use the corresponding "boxed" version (Integer, Double, etc.) which is a class-based version of each primitive.
-        // For types which are already/always objects, like String, everything will just work.
-        // This method is not part of a test, but just a refresher/crash-course for those who may not have tried passing primitives to generic Java methods previously.
-        // You should not modify this method; no part of the assignment requires you to do so, and this
-        // can simply be deleted.
+    // Specifications to test:
+    // 1. Operation should not modify the array
+    // 2. Search operations should either a) return an index or b) throw an
+    // exception.
+    // 3. If your search operation returns a number that is valid, the item at the
+    // element at index should be .equals the sought after element
+    //
 
-        Integer[] arr = { 0, 1, 2 };
-        find(arr, 1);
+    // Verifies specifications 1, 2a, and 3.
+    public <T extends Comparable<T>> void assertSuccessfulFind(T[] array, T elem) {
+        T[] arrayCopy = array.clone();
 
-        String[] arr2 = { "a", "b", "c", "foo" };
-        find(arr2, "c");
+        int index = find(array, elem);
 
+        assertTrue(Arrays.equals(array, arrayCopy));
+        assertEquals(array[index], elem);
+    }
+
+    // Verifies specifications 1 and 2b. 3 is N/A.
+    public <T extends Comparable<T>> void assertNoSuchElement(T[] array, T elem) {
+        T[] arrayCopy = array.clone();
+
+        assertThrows(NoSuchElementException.class, () -> {
+            find(array, elem);
+        });
+        assertTrue(Arrays.equals(array, arrayCopy));
+    }
+
+    // Verifies specification 1 and 2b. 3 is N/A.
+    public <T extends Comparable<T>> void assertIllegalArgument(T[] array, T elem) {
+        T[] arrayCopy = array.clone();
+
+        assertThrows(IllegalArgumentException.class, () -> {
+            find(array, elem);
+        });
+        assertTrue(Arrays.equals(array, arrayCopy));
+        // In my opinion, for closed box testing this is all we can test for this case.
+        // The specification only explains what type of error should be thrown, not the
+        // message.
+    }
+
+    // Special case with null array:
+    // Verifies specification 1 (the array remains null), and 2b. 3 is N/A.
+    public <T extends Comparable<T>> void assertNullArrayIllegalArgument(T[] array, T elem) {
+        assertThrows(IllegalArgumentException.class, () -> {
+            find(array, elem);
+        });
+        assertNull(array);
+    }
+
+    // Test Names Follow this convention:
+    // [null | empty | singleton | sortedEvenLength | sortedOddLength |
+    // unsortedEvenLength | unsortedOddLength ]Array[With | Without][Null |
+    // NonNull]SearchElem[AtBeginning | InMiddle | AtEnd | Twice]
+
+    // Null arrays
+    @Test
+    public void nullArrayWithoutNullSearchElement() {
+        Integer[] arr = null;
+        Integer elem = null;
+
+        assertNullArrayIllegalArgument(arr, elem);
     }
 
     @Test
-    public void test1() {
-        // Delete this test once you're sure you can run the code.
-        assertEquals(0, 0);
+    public void nullArrayWithoutNonNullSearchElem() {
+        Integer[] arr = null;
+        Integer elem = 0;
+        assertNullArrayIllegalArgument(arr, elem);
+    }
+
+    // Empty arrays
+    @Test
+    public void emptyArrayWithoutNullSearchElem() {
+        Integer[] arr = {};
+        Integer elem = null;
+        assertIllegalArgument(arr, elem);
     }
 
     @Test
-    public void testExceptions() {
-	Exception exception = assertThrows(UnsupportedOperationException.class,
-        /* The bit between this and the next comment is a 
-        * *lambda expression*: https://docs.oracle.com/javase/tutorial/java/javaOO/lambdaexpressions.html#syntax
-        * If you've taken PL, this is Java's lambda.
-        * If not, this is like special syntax for a function object with one method.
-        * Notice the form is:
-        *   _args_ -> { body }
-        * The body here simply throws an exception so you can see how the exception assertions work, but in general this is where you'd write code you expect to throw an exception when run.
-        */
-            () -> { throw new UnsupportedOperationException("Bad jasdf;lkasdjlfk"); }
-        /* end of lambda expression. The () at the beginning is the (empty)
-        * argument list of the lambda */
-        ); // <-- This is closing off the call to assertThrows
-        // Here you can use any methods on the Exception type to inspect whether the right exception was thrown.
-     	assertEquals("Bad Operation", exception.getMessage());   
+    public void emptyArrayWithoutNonNullSearchElem() {
+        Integer[] arr = {};
+        Integer elem = 0;
+        assertIllegalArgument(arr, elem);
     }
 
+    // Singleton arrays
+    @Test
+    public void singletonArrayWithoutNullSearchElem() {
+        Integer[] arr = { 0 };
+        Integer elem = null;
+        assertIllegalArgument(arr, elem);
+    }
+
+    @Test
+    public void singletonArrayWithoutNonNullSearchElem() {
+        Integer[] arr = { 0 };
+        Integer elem = 1;
+        assertNoSuchElement(arr, elem);
+    }
+
+    @Test
+    public void singletonArrayWithNonNullSearchElem() {
+        Integer[] arr = { 0 };
+        Integer elem = 0;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    // Sorted even-length arrays
+    @Test
+    public void sortedEvenLengthArrayWithoutNullSearchElement() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = null;
+        assertIllegalArgument(arr, elem);
+    }
+
+    @Test
+    public void sortedEvenLengthArrayWithoutNonNullSearchElement() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = 10;
+        assertNoSuchElement(arr, elem);
+    }
+
+    @Test
+    public void sortedEvenLengthArrayWithNonNullElemAtBeginning() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = 0;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    @Test
+    public void sortedEvenLengthArrayWithNonNullElemInMiddle() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = 4;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    @Test
+    public void sortedEvenLengthArrayWithNonNullElemAtEnd() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = 9;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    @Test
+    public void sortedEvenLengthArrayWithNonNullElemTwice() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 2, 9 };
+        Integer elem = 2;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    // Sorted odd-length arrays
+    @Test
+    public void sortedOddLengthArrayWithoutNullSearchElement() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = null;
+        assertIllegalArgument(arr, elem);
+    }
+
+    @Test
+    public void sortedOddLengthArrayWithoutNonNullSearchElement() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+        Integer elem = 10;
+        assertNoSuchElement(arr, elem);
+    }
+
+    @Test
+    public void sortedOddLengthArrayWithNonNullElemAtBeginning() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+        Integer elem = 0;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    @Test
+    public void sortedOddLengthArrayWithNonNullElemInMiddle() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+        Integer elem = 4;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    @Test
+    public void sortedOddLengthArrayWithNonNullElemAtEnd() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+        Integer elem = 8;
+        assertSuccessfulFind(arr, elem);
+    }
+
+    @Test
+    public void sortedOddLengthArrayWithNonNullElemTwice() {
+        Integer[] arr = { 0, 1, 2, 3, 4, 5, 6, 2, 8 };
+        Integer elem = 2;
+        assertSuccessfulFind(arr, elem);
+    }
 }
-
